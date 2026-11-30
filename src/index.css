@@ -1,0 +1,248 @@
+@import "./clash-display.css";
+@import "tailwindcss";
+
+@theme {
+  --color-kc-black: #000000;
+  --color-kc-near: #0a0a0a;
+  --color-kc-surface: #141414;
+  --color-kc-card: #1a1a1a;
+  --color-kc-elevated: #222222;
+  --color-kc-muted: #8a8a8a;
+  --color-kc-subtle: #b3b3b3;
+  --color-kc-white: #ffffff;
+  --color-kc-accent: #e11d2e;
+  --color-kc-footer: #f3f3f3;
+  --color-kc-nav: rgba(28, 28, 28, 0.72);
+
+  --font-display: "Clash Display", "ClashDisplay-Bold", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 1rem;
+  --radius-pill: 9999px;
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    max-width: 100%;
+    overflow-x: hidden;
+    background: var(--color-kc-black);
+    color: var(--color-kc-white);
+    font-family: var(--font-body);
+    font-weight: 400;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  #root {
+    min-height: 100svh;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+  }
+
+  img {
+    max-width: 100%;
+    display: block;
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+    font-synthesis: none;
+  }
+
+  .font-body {
+    font-family: var(--font-body);
+  }
+
+  .checkerboard {
+    background-color: #cfcfcf;
+    background-image:
+      linear-gradient(45deg, #9f9f9f 25%, transparent 25%),
+      linear-gradient(-45deg, #9f9f9f 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #9f9f9f 75%),
+      linear-gradient(-45deg, transparent 75%, #9f9f9f 75%);
+    background-size: 24px 24px;
+    background-position:
+      0 0,
+      0 12px,
+      12px -12px,
+      -12px 0;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: marquee 28s linear infinite;
+  }
+
+  .community-marquee-track {
+    display: flex;
+    width: max-content;
+    animation: community-marquee 40s linear infinite;
+  }
+
+  .community-marquee-track:hover {
+    animation-play-state: paused;
+  }
+
+  /* Paint footer logo black using the PNG as a mask (works for white-on-black assets) */
+  .footer-logo-black {
+    background-color: #000000;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+  }
+
+  /* White-on-black marks → black glyph on light footer */
+  .footer-mark {
+    filter: invert(1);
+  }
+
+  /* Force joint glyph black on light footer */
+  .footer-joint {
+    filter: brightness(0);
+  }
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @keyframes community-marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .marquee-track,
+    .community-marquee-track {
+      animation: none;
+    }
+  }
+}
+
+/* —— Kadhai navbar glass (Figma Glass: frost 0, refraction 100) —— */
+.navbar-wrap {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 50;
+  padding: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+  height: calc(64px + env(safe-area-inset-top, 0px));
+  will-change: transform;
+}
+
+.navbar-bar {
+  width: 100%;
+  height: 64px;
+  border-radius: 0;
+}
+
+/* Reserves room under the fixed navbar when a page has no hero overlay */
+.navbar-spacer {
+  height: calc(64px + env(safe-area-inset-top, 0px));
+  width: 100%;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.liquidGlass-wrapper {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Frost 0 — clear glass; distortion comes from SVG refraction, not heavy blur */
+.liquidGlass-effect {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  backdrop-filter: blur(0px) brightness(1.05) saturate(1.15);
+  -webkit-backdrop-filter: blur(0px) brightness(1.05) saturate(1.15);
+  filter: url(#glass-distortion);
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: inherit;
+}
+
+/* Fill #0C0C0C @ 50% — matches Figma navbar fill */
+.liquidGlass-tint {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: rgba(12, 12, 12, 0.5);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Shiny ~28 — edge thickness / specular rim */
+.liquidGlass-shine {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    transparent 35%,
+    transparent 70%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+}
+
+.liquidGlass-text {
+  position: relative;
+  z-index: 3;
+}
+
+@supports not ((backdrop-filter: blur(0px)) or (-webkit-backdrop-filter: blur(0px))) {
+  .liquidGlass-effect {
+    background: rgba(12, 12, 12, 0.55);
+  }
+}

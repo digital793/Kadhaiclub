@@ -1,0 +1,374 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  WRITER
+  ACTOR
+  DIRECTOR
+  PRODUCER
+  CINEMATOGRAPHER
+  EDITOR
+  OTHER
+}
+
+enum AccountType {
+  USER
+  ADMIN
+  DEV_ADMIN
+}
+
+enum SubmissionType {
+  SCRIPT
+  PROJECT
+}
+
+enum SubmissionStatus {
+  SUBMITTED
+  REVIEWING
+  SELECTED
+  REJECTED
+}
+
+enum ApplicationStatus {
+  SUBMITTED
+  SHORTLISTED
+  REJECTED
+  SELECTED
+}
+
+enum EventStatus {
+  UPCOMING
+  PAST
+}
+
+enum InternshipCategory {
+  WRITING
+  PRODUCTION
+  MARKETING
+  OTHER
+}
+
+enum HeroMediaType {
+  IMAGE
+  VIDEO
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  name         String
+  phone        String
+  role         UserRole
+  location     String
+  bio          String     @db.Text
+  portfolioUrl String?
+  resumeUrl    String?
+  avatarUrl    String?
+  accountType  AccountType @default(USER)
+  isBanned     Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  submissions          Submission[]
+  castingApplications  CastingApplication[]
+  internshipApplications InternshipApplication[]
+  messages             ChatMessage[]
+  featuredCreator      FeaturedCreator?
+  reportsFiled         ChatReport[] @relation("ReportsFiled")
+  reportsReceived      ChatReport[] @relation("ReportsReceived")
+  roomReads            ChatRoomRead[]
+}
+
+model CastingCall {
+  id           String   @id @default(cuid())
+  role         String
+  project      String
+  demographics String
+  location     String
+  date         String
+  closes       String
+  aboutRole    String   @db.Text
+  aboutProject String   @db.Text
+  shootDates   String
+  isPublished  Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  applications CastingApplication[]
+}
+
+model CastingApplication {
+  id                String            @id @default(cuid())
+  castingId         String
+  userId            String
+  name              String
+  reason            String?           @db.Text
+  languages         String?
+  selfTapeUrl       String?
+  status            ApplicationStatus @default(SUBMITTED)
+  additionalDetails String?           @db.Text
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  casting CastingCall @relation(fields: [castingId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([castingId])
+  @@index([userId])
+}
+
+model Event {
+  id          String      @id @default(cuid())
+  title       String
+  location    String
+  time        String
+  entry       String
+  tags        String      @db.Text
+  description String      @db.Text
+  status      EventStatus @default(UPCOMING)
+  attendees   Int?
+  featured    Boolean     @default(false)
+  isPublished Boolean     @default(true)
+  imageUrl    String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Internship {
+  id             String              @id @default(cuid())
+  title          String
+  location       String
+  closes         String
+  category       InternshipCategory
+  compensation   String
+  employmentType String
+  mapUrl         String?
+  whatYouWillDo  String              @db.Text
+  whatYouBring   String              @db.Text
+  whoYouWorkWith String              @db.Text
+  duration       String
+  isPublished    Boolean             @default(true)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  applications InternshipApplication[]
+}
+
+model InternshipApplication {
+  id                String            @id @default(cuid())
+  internshipId      String
+  userId            String
+  name              String
+  roleInterested    String
+  reason            String?           @db.Text
+  portfolioUrl      String?
+  resumeUrl         String?
+  status            ApplicationStatus @default(SUBMITTED)
+  additionalDetails String?           @db.Text
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  internship Internship @relation(fields: [internshipId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([internshipId])
+  @@index([userId])
+}
+
+model Submission {
+  id                String           @id @default(cuid())
+  userId            String
+  type              SubmissionType
+  title             String
+  genre             String
+  synopsis          String?          @db.Text
+  logline           String?          @db.Text
+  projectRole       String?
+  videoUrl          String?
+  scriptUrl         String?
+  status            SubmissionStatus @default(SUBMITTED)
+  additionalDetails String?          @db.Text
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model ChatRoom {
+  id            String   @id @default(cuid())
+  name          String   @unique
+  description   String?
+  isActive      Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  /** How long messages are kept (1–90 days). Older messages are deleted automatically. */
+  retentionDays Int      @default(30)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  messages ChatMessage[]
+  reports  ChatReport[]
+  reads    ChatRoomRead[]
+}
+
+model ChatRoomRead {
+  id         String   @id @default(cuid())
+  userId     String
+  roomId     String
+  lastReadAt DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roomId])
+  @@index([userId])
+}
+
+model ChatMessage {
+  id        String    @id @default(cuid())
+  roomId    String
+  userId    String
+  body      String    @db.Text
+  createdAt DateTime  @default(now())
+  editedAt  DateTime?
+
+  room    ChatRoom     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reports ChatReport[]
+
+  @@index([roomId, createdAt])
+  @@index([userId])
+}
+
+model ChatReport {
+  id             String       @id @default(cuid())
+  roomId         String
+  reporterId     String
+  reportedUserId String
+  messageId      String?
+  reason         String
+  details        String?      @db.Text
+  status         ReportStatus @default(OPEN)
+  adminNote      String?      @db.Text
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  room         ChatRoom     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  reporter     User         @relation("ReportsFiled", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUser User         @relation("ReportsReceived", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  message      ChatMessage? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([reportedUserId])
+  @@index([reporterId])
+  @@index([roomId])
+}
+
+model SiteSetting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String @db.Text
+}
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  filename  String
+  url       String
+  alt       String?
+  mimeType  String?
+  size      Int?
+  createdAt DateTime @default(now())
+}
+
+model HeroBanner {
+  id          String        @id @default(cuid())
+  pageKey     String        @unique
+  title       String?
+  subtitle    String?       @db.Text
+  imageUrl    String?
+  mediaType   HeroMediaType @default(IMAGE)
+  ctaLabel    String?
+  ctaHref     String?
+  isActive    Boolean       @default(true)
+  updatedAt   DateTime      @updatedAt
+  createdAt   DateTime      @default(now())
+}
+
+model PageSeo {
+  id              String   @id @default(cuid())
+  pageKey         String   @unique
+  metaTitle       String?
+  metaDescription String?  @db.Text
+  metaKeywords    String?
+  ogImageUrl      String?
+  canonicalUrl    String?
+  noIndex         Boolean  @default(false)
+  updatedAt       DateTime @updatedAt
+  createdAt       DateTime @default(now())
+}
+
+model SiteSeo {
+  id              String   @id @default("site")
+  siteName        String   @default("Kadhai Club")
+  defaultTitle    String?
+  defaultDescription String? @db.Text
+  defaultKeywords String?
+  ogImageUrl      String?
+  twitterHandle   String?
+  faviconUrl      String?
+  updatedAt       DateTime @updatedAt
+}
+
+model PageContent {
+  id        String   @id @default(cuid())
+  pageKey   String
+  blockKey  String
+  title     String?
+  body      String?  @db.Text
+  imageUrl  String?
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@unique([pageKey, blockKey])
+}
+
+/** Admin-curated showcase: points at a real member (user = creator). */
+model FeaturedCreator {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/** Home Instagram / community marquee slides — admin managed */
+model InstagramSlide {
+  id          String   @id @default(cuid())
+  imageUrl    String
+  previewUrl  String?
+  postUrl     String?
+  caption     String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
