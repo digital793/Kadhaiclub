@@ -33,6 +33,11 @@ export async function api<T>(
     },
   })
 
+  const contentType = res.headers.get('content-type') ?? ''
+  if (!contentType.includes('application/json')) {
+    throw new Error('API returned non-JSON response')
+  }
+
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
     const message =

@@ -87,32 +87,32 @@ export function mapChatRoom(raw: {
 export async function fetchEvents(status?: 'UPCOMING' | 'PAST') {
   const q = status ? `?status=${status}` : ''
   const data = await api<{ items: Parameters<typeof mapEvent>[0][] }>(`/api/events${q}`)
-  return data.items.map(mapEvent)
+  return (data?.items ?? []).map(mapEvent)
 }
 
 export async function fetchCastingCalls() {
   const data = await api<{ items: CastingCall[] }>('/api/casting')
-  return data.items.map(mapCasting)
+  return (data?.items ?? []).map(mapCasting)
 }
 
 export async function fetchCastingCall(id: string) {
   const data = await api<{ item: CastingCall }>(`/api/casting/${id}`)
-  return mapCasting(data.item)
+  return data?.item ? mapCasting(data.item) : null
 }
 
 export async function fetchInternships() {
   const data = await api<{ items: Parameters<typeof mapInternship>[0][] }>('/api/internships')
-  return data.items.map(mapInternship)
+  return (data?.items ?? []).map(mapInternship)
 }
 
 export async function fetchInternship(id: string) {
   const data = await api<{ item: Parameters<typeof mapInternship>[0] }>(`/api/internships/${id}`)
-  return mapInternship(data.item)
+  return data?.item ? mapInternship(data.item) : null
 }
 
 export async function fetchChatRooms() {
   const data = await api<{ rooms: Parameters<typeof mapChatRoom>[0][] }>('/api/chat/rooms')
-  return data.rooms.map(mapChatRoom)
+  return (data?.rooms ?? []).map(mapChatRoom)
 }
 
 export async function fetchPublicSettings() {

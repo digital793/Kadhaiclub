@@ -10,12 +10,12 @@ export function CommunitySection() {
 
   useEffect(() => {
     void api<{ items: InstaSlide[] }>('/api/content/instagram')
-      .then((d) => setSlides(d.items))
+      .then((d) => setSlides(d?.items ?? []))
       .catch(() => setSlides([]))
   }, [])
 
   const cards =
-    slides.length > 0
+    (slides?.length ?? 0) > 0
       ? slides
       : communityPosts.map((p) => ({ id: p.id, imageUrl: '', previewUrl: null, postUrl: null }))
 
