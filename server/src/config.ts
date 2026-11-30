@@ -1,7 +1,28 @@
 import 'dotenv/config'
 import { PrismaClient } from '@prisma/client'
 
-export const prisma = new PrismaClient()
+export const getDatabaseUrl = () => {
+  if (process.env.DATABASE_URL) return process.env.DATABASE_URL
+  if (process.env.DB_NAME && process.env.DB_USER) {
+    const host = process.env.DB_HOST ?? 'localhost'
+    const port = process.env.DB_PORT ?? '3306'
+    const user = encodeURIComponent(process.env.DB_USER)
+    const pass = encodeURIComponent(process.env.DB_PASSWORD ?? process.env.DB_PASS ?? '')
+    const db = process.env.DB_NAME
+    return `mysql://${user}:${pass}@${host}:${port}/${db}`
+  }
+  return 'mysql://root:@localhost:3306/kadhai_club'
+}
+
+process.env.DATABASE_URL = getDatabaseUrl()
+
+export const prisma = new PrismaClient({
+  datasources: {
+    db: {
+      url: process.env.DATABASE_URL,
+    },
+  },
+})
 
 export const env = {
   port: Number(process.env.PORT ?? 4000),
