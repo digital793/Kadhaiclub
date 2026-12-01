@@ -23,9 +23,32 @@ export function getChatIo() {
 }
 
 export function setupSocket(httpServer: HttpServer) {
+  const allowedOrigins = (env.clientOrigin ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+
   const io = new Server(httpServer, {
     cors: {
-      origin: true,
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true)
+        if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+          return callback(null, true)
+        }
+        try {
+          const parsed = new URL(origin)
+          if (
+            parsed.hostname === 'localhost' ||
+            parsed.hostname === '127.0.0.1' ||
+            parsed.hostname.endsWith('.hostingersite.com')
+          ) {
+            return callback(null, true)
+          }
+        } catch {
+          // invalid origin
+        }
+        return callback(null, false)
+      },
       credentials: true,
     },
   })

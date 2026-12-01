@@ -33,10 +33,18 @@ const disk = multer.diskStorage({
   },
 })
 
-/** Default uploads (profiles, docs, small images) — 5MB */
+const BLOCKED_UPLOAD_EXT = /\.(html?|xhtml|svgz?|m?js|cjs|jsx|tsx?|php\d*|phtml|asp|aspx|jsp|sh|bash|bat|cmd|ps1|exe|dll|msi)$/i
+
+/** Default uploads (profiles, docs, scripts, small images) — 5MB */
 export const upload = multer({
   storage: disk,
   limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (BLOCKED_UPLOAD_EXT.test(file.originalname)) {
+      return cb(new Error('Unsupported or unsafe file type'))
+    }
+    cb(null, true)
+  },
 })
 
 /** Hero / media library videos & large images — 80MB */

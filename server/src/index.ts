@@ -23,22 +23,51 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = express()
 const server = http.createServer(app)
 
-app.use(
+app.set('trust proxy', 1)
+
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN')
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+  next()
+})
+
+const allowedOrigins = (env.clientOrigin ?? '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean)
+
+app.use((req, res, next) => {
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (like same-origin or server-to-server) or configured origin
-      if (!origin || origin === env.clientOrigin || env.clientOrigin === '*') {
+      if (!origin) return callback(null, true)
+      if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
         return callback(null, true)
       }
-      return callback(null, true)
+      try {
+        if (req.headers.host && new URL(origin).host === req.headers.host) {
+          return callback(null, true)
+        }
+      } catch {
+        // invalid Origin header
+      }
+      return callback(null, false)
     },
     credentials: true,
-  }),
-)
+  })(req, res, next)
+})
 app.use(express.json({ limit: '2mb' }))
 app.use('/uploads', express.static(uploadsRoot))
 
-app.get('/api/health', (_req, res) => res.json({ ok: true }))
+app.get('/api/health', async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`
+    res.json({ ok: true, db: true })
+  } catch (err) {
+    const code = err && typeof err === 'object' && 'code' in err ? String(err.code) : 'DB_ERROR'
+    res.json({ ok: true, db: false, dbError: code })
+  }
+})
 
 app.get('/api/settings/public', async (_req, res) => {
   const items = await prisma.siteSetting.findMany()
@@ -55,6 +84,10 @@ app.use('/api/admin', adminRouter)
 app.use('/api/admin/content', contentAdminRouter)
 app.use('/api/content', publicContentRouter)
 
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'API route not found' })
+})
+
 // Serve frontend static build if present (Unified single-server for Hostinger)
 const clientDist = process.env.CLIENT_DIST_DIR
   ? path.resolve(process.env.CLIENT_DIST_DIR)
@@ -62,8 +95,9 @@ const clientDist = process.env.CLIENT_DIST_DIR
 
 if (fs.existsSync(clientDist)) {
   app.use(express.static(clientDist))
-  app.get('*', (req, res, next) => {
+  app.use((req, res, next) => {
     if (
+      req.method !== 'GET' ||
       req.path.startsWith('/api') ||
       req.path.startsWith('/uploads') ||
       req.path.startsWith('/socket.io')
@@ -73,6 +107,15 @@ if (fs.existsSync(clientDist)) {
     res.sendFile(path.join(clientDist, 'index.html'))
   })
 }
+
+app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  console.error('Unhandled error:', err)
+  if (res.headersSent) return next(err)
+  if (req.path.startsWith('/api')) {
+    return res.status(500).json({ error: 'Internal server error' })
+  }
+  return res.status(500).send('Internal server error')
+})
 
 setupSocket(server)
 startChatRetentionJob()

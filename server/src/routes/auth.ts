@@ -110,6 +110,7 @@ authRouter.post('/admin/login', async (req, res) => {
   if (!user || (user.accountType !== 'ADMIN' && user.accountType !== 'DEV_ADMIN')) {
     return res.status(401).json({ error: 'Invalid admin credentials' })
   }
+  if (user.isBanned) return res.status(403).json({ error: 'Account banned' })
 
   const ok = await bcrypt.compare(parsed.data.password, user.passwordHash)
   if (!ok) return res.status(401).json({ error: 'Invalid admin credentials' })
